@@ -6,6 +6,7 @@ import { useToast } from "../../components/Toast.tsx";
 import { today } from "../../lib/dates.ts";
 import { localBackup, localInfo, localRestore } from "../../local/client.ts";
 import { requestPersistence, useFoodSetup } from "../setup/SetupGate.tsx";
+import { markBackedUp } from "../../lib/push.ts";
 
 /** Local mode: where the data lives, backups, and refreshing the food database. */
 export function DataCard({ downloaded }: { downloaded: boolean }) {
@@ -36,6 +37,7 @@ export function DataCard({ downloaded }: { downloaded: boolean }) {
       a.download = `fit-and-health-${today()}.db`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      markBackedUp();
     } catch (e) {
       setError(e);
     }

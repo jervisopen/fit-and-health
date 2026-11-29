@@ -129,7 +129,7 @@ On Android Chrome, the Snap tab can also scan barcodes with the camera.
 - Presets 12:12 → OMAD, stages from 0 h to 48 h+, streaks (consecutive days with a goal-met fast),
   7-day chart and history.
 - Reminders: the plan sheet offers an `.ics` calendar file with a daily alert 30 min before each fast
-  and one when it ends. A web app can't send notifications while it's closed without a push server.
+  and one when it ends. Push notifications are also available (see below).
 - Stage descriptions are general information, not medical advice.
 
 ## Trackers
@@ -154,6 +154,19 @@ Health logs (off by default; switch them on under Diary → Track more):
   calendar, so they ring even when the app is closed.
 - **Heart rate and breathing rate:** manual readings with context; resting readings are compared
   with 60–100 bpm and 12–20 breaths a minute.
+
+## Notifications (optional)
+
+**Me → Notifications** turns on reminders that arrive even when the app is closed: fast starting
+soon, 1 hour left, fast complete (and new records), "still fasting?", fasting stages, streaks, meal
+times, an end-of-day check, water, steps, bedtime, sleep, weekly weigh-in, medicines (with a
+**Taken** button), blood sugar checks and a monthly backup reminder. Each has its own switch, and
+quiet hours keep the night free.
+
+The phone works out its reminders for the week ahead and uploads only their times and texts to a
+small push sender you host on Cloudflare's free plan (`apps/push`, setup in
+[apps/push/README.md](apps/push/README.md)). It never receives the diary. Without it, the page
+says notifications aren't available on the site. Android first; iPhone isn't tested yet.
 
 ## Development
 

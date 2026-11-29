@@ -25,7 +25,7 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       VitePWA({
         registerType: "autoUpdate",
-        includeAssets: ["icon.svg", "apple-touch-icon.png"],
+        includeAssets: ["icon.svg", "apple-touch-icon.png", "badge-96.png"],
         manifest: {
           name: "fit&health",
           short_name: "fit&health",
@@ -44,6 +44,8 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
+          // Push notifications (optional, needs the push sender in apps/push): public/push-sw.js.
+          importScripts: ["push-sw.js"],
           // The whole app, including the SQLite engine (.wasm), works offline after the first visit.
           globPatterns: ["**/*.{js,css,html,svg,png,ico,wasm,webmanifest}"],
           // sqlite-wasm also emits workers this app does not use.

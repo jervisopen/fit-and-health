@@ -1,6 +1,8 @@
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, Clock, Database, Sparkles, Target } from "lucide-react";
+import { Bell, ChevronRight, Clock, Database, Sparkles, Target } from "lucide-react";
+import { useSyncExternalStore } from "react";
+import { loadNotify, onNotifyChange, pushConfigured } from "../../lib/push.ts";
 import { Card, Spinner } from "../../components/ui.tsx";
 import { today, minutesToTime } from "../../lib/dates.ts";
 import { kcal } from "../../lib/format.ts";
@@ -18,6 +20,9 @@ export function SettingsPage() {
   const vision = useQuery({ queryKey: ["snap", "status"], queryFn: api.snapStatus, staleTime: 60_000 });
   const s = settings.data;
   const enabledMeals = s?.meals.filter((m) => m.enabled) ?? [];
+  const notify = useSyncExternalStore(onNotifyChange, () => JSON.stringify(loadNotify().enabled ? loadNotify().prefs.kinds : null));
+  const notifyOn = notify !== "null";
+  const notifyCount = notifyOn ? Object.values(JSON.parse(notify) as Record<string, boolean>).filter(Boolean).length : 0;
 
   return (
     <div className="safe-top space-y-3 px-4 [--safe-top-pad:2rem]">
@@ -30,6 +35,8 @@ export function SettingsPage() {
               : `${kcal(s.goals.calories)} kcal · P ${s.goals.protein_g} g · C ${s.goals.carbs_g} g · F ${s.goals.fat_g} g`} />
           <Row to="/me/meals" icon={<Clock size={20} />} title="Meals"
             detail={enabledMeals.map((m) => `${m.displayName} ${minutesToTime(m.timeMin)}`).join(" · ")} />
+          <Row to="/me/notifications" icon={<Bell size={20} />} title="Notifications"
+            detail={!pushConfigured() ? "Not available on this site yet" : notifyOn ? `On · ${notifyCount} kinds of reminder` : "Off"} />
           <Row to="/me/snap-ai" icon={<Sparkles size={20} />} title="Snap AI"
             detail={!vision.data ? "…" : vision.data.configured ? `${vision.data.provider} · ${vision.data.model}` : "Not set up"} />
         </Card>

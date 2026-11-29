@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": ["apps/server/src", "packages/shared/src", "data/ingest"]
+  "include": ["apps/server/src", "apps/push/src", "apps/push/scripts", "packages/shared/src", "data/ingest"]
 }
