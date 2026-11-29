@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Database, History, Lock, TriangleAlert, Upload } from "lucide-react";
 import { Button, ErrorNote, Spinner } from "../../components/ui.tsx";
@@ -7,6 +7,12 @@ import { API_MODE } from "../../lib/transport.ts";
 import { localInfo, localRestore, localRestoreSnapshot, localSnapshots, onDatabaseStatus, setupLocalFoods, type SnapshotMeta } from "../../local/client.ts";
 
 const SKIP_KEY = "fh.skipFoodSetup";
+const ONBOARDED_KEY = "fh.onboarded"; // set by the onboarding flow
+const Onboarding = lazy(() => import("../onboarding/Onboarding.tsx"));
+
+function onboarded() {
+  try { return localStorage.getItem(ONBOARDED_KEY) === "1"; } catch { return false; }
+}
 const DISMISS_KEY = "fh.dismissedRecovery";
 
 function dismissedRecovery(id: string) {
@@ -33,6 +39,8 @@ export function SetupGate({ children }: { children: ReactNode }) {
   const backups = useQuery({ queryKey: ["snapshots", "gate"], queryFn: localSnapshots, enabled: API_MODE === "local" && health.isSuccess, staleTime: Infinity });
   const [recoveryDone, setRecoveryDone] = useState(false);
   const [skip, setSkip] = useState(skipped);
+  const [intro, setIntro] = useState(() => !onboarded());
+  const qc = useQueryClient();
   const [dbStatus, setDbStatus] = useState<"starting" | "waiting" | "open">("starting");
   useEffect(() => (API_MODE === "local" ? onDatabaseStatus(setDbStatus) : undefined), []);
   if (API_MODE === "server") return <>{children}</>;
@@ -51,6 +59,19 @@ export function SetupGate({ children }: { children: ReactNode }) {
       try { localStorage.setItem(DISMISS_KEY, best.id); } catch { /* private mode */ }
       setRecoveryDone(true);
     }} />;
+  }
+  // Brand-new install: the animated intro and questions (the food list downloads meanwhile).
+  if (intro && !health.data.foodDbVersion && !skip) {
+    return (
+      <Suspense fallback={<div className="min-h-dvh" />}>
+        <Onboarding onDone={(foods) => {
+          setIntro(false);
+          setSkip(true); // let them in even if the food list is still downloading
+          void qc.invalidateQueries();
+          void foods.then(() => qc.invalidateQueries());
+        }} />
+      </Suspense>
+    );
   }
   if (!health.data.foodDbVersion && !skip) return <Welcome onSkip={() => {
     try { localStorage.setItem(SKIP_KEY, "1"); } catch { /* private mode */ }

@@ -14,7 +14,20 @@ export type Profile = {
   weightKg: number;
   activity: Activity;
   goal: GoalDirection;
+  /** Optional: weight the user is working towards. */
+  targetWeightKg?: number;
+  /** Optional: weekly change chosen at onboarding (kg/week); without it lose = 0.5, gain = 0.3. */
+  paceKgPerWeek?: number;
 };
+
+/** ~7,700 kcal per kg of body weight, spread over a week. */
+export const KCAL_PER_KG = 7700;
+
+/** Weeks to reach a target at a weekly pace (null when there's nothing to reach). */
+export function weeksToGoal(weightKg: number, targetKg: number | undefined, paceKgPerWeek: number | undefined): number | null {
+  if (!targetKg || !paceKgPerWeek || Math.abs(weightKg - targetKg) < 0.1) return null;
+  return Math.ceil(Math.abs(weightKg - targetKg) / paceKgPerWeek);
+}
 
 export type MacroGoals = {
   calories: number;
@@ -59,7 +72,10 @@ export function goalsFromProfile(p: Profile): MacroGoals {
   const tdee = bmr(p) * ACTIVITY_FACTORS[p.activity];
   // Never suggest below 1,200 kcal (women) / 1,500 kcal (men) without supervision.
   const floor = p.sex === "male" ? 1500 : 1200;
-  const target = Math.max(floor, Math.round((tdee + GOAL_DELTA[p.goal]) / 10) * 10);
+  const paced = p.paceKgPerWeek && p.goal !== "maintain"
+    ? (p.goal === "lose" ? -1 : 1) * (p.paceKgPerWeek * KCAL_PER_KG) / 7
+    : GOAL_DELTA[p.goal];
+  const target = Math.max(floor, Math.round((tdee + paced) / 10) * 10);
   // Slightly more protein when losing weight.
   const split = p.goal === "lose" ? { protein: 0.25, carbs: 0.45, fat: 0.3 } : { protein: 0.2, carbs: 0.5, fat: 0.3 };
   return macrosFor(target, split);
