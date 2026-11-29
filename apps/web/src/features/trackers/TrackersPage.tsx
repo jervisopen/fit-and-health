@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import type { TrackerKind } from "../../../../../packages/shared/src/trackers.ts";
-import { Card, cx, ErrorNote, PageHeader, Spinner } from "../../components/ui.tsx";
+import { Card, cx, ErrorNote, PageHeader, Spinner, Switch } from "../../components/ui.tsx";
 import { api } from "../../lib/api.ts";
 import { useInvalidateTrackers } from "../../lib/queries.ts";
 import { DAILY_KINDS, HEALTH_KINDS, TRACKER_META } from "./meta.tsx";
@@ -65,16 +65,5 @@ export function TrackersPage() {
         </p>
       </div>
     </div>
-  );
-}
-
-function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)}
-      className={cx("relative block h-7 w-12 shrink-0 rounded-full transition-colors", checked ? "bg-brand" : "bg-ink-3/40")}>
-      {/* Anchored to the left edge; slides 20px (track 48px, knob 24px, 2px inset each side). */}
-      <span aria-hidden="true" className={cx("absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition-transform",
-        checked ? "translate-x-5" : "translate-x-0")} />
-    </button>
   );
 }

@@ -6,6 +6,7 @@ import { DiaryPage } from "./features/diary/DiaryPage.tsx";
 import { AddFoodPage } from "./features/food/AddFoodPage.tsx";
 import { SetupGate } from "./features/setup/SetupGate.tsx";
 import { ComingSoon } from "./features/ComingSoon.tsx";
+import { NotificationBridge } from "./features/notifications/NotificationBridge.tsx";
 
 /**
  * The Diary and Add food (the most used screens) load with the app; every other screen is its own
@@ -29,6 +30,7 @@ const GoalsPage = page(() => import("./features/settings/GoalsPage.tsx"), "Goals
 const MealsPage = page(() => import("./features/settings/MealsPage.tsx"), "MealsPage");
 const SnapAiPage = page(() => import("./features/settings/SnapAiPage.tsx"), "SnapAiPage");
 const TrackersPage = page(() => import("./features/trackers/TrackersPage.tsx"), "TrackersPage");
+const NotificationsPage = page(() => import("./features/notifications/NotificationsPage.tsx"), "NotificationsPage");
 const TrackerRoute = page(() => import("./features/trackers/TrackerPage.tsx"), "TrackerRoute");
 
 function useWarmChunks() {
@@ -44,6 +46,7 @@ export function App() {
   useWarmChunks();
   return (
     <SetupGate>
+      <NotificationBridge />
       <Suspense fallback={fallback}>
         <Routes>
           <Route element={<AppShell />}>
@@ -61,6 +64,7 @@ export function App() {
           <Route path="me/goals" element={<GoalsPage />} />
           <Route path="me/meals" element={<MealsPage />} />
           <Route path="me/snap-ai" element={<SnapAiPage />} />
+          <Route path="me/notifications" element={<NotificationsPage />} />
           <Route path="trackers" element={<TrackersPage />} />
           <Route path="trackers/:kind" element={<TrackerRoute />} />
           <Route path="*" element={<ComingSoon title="Not found" text="This page doesn't exist." />} />

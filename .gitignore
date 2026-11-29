@@ -19,3 +19,6 @@ docs/BLUEPRINT.md
 
 # Reddit post images (local only)
 reddit/
+
+# Cloudflare local state (push sender)
+.wrangler/

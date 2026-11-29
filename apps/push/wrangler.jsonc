@@ -1,0 +1,26 @@
+{
+  // fit&health push sender. Setup: see apps/push/README.md.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "fit-and-health-push",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-01",
+  // Every minute: send the notifications that are due.
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "fit-and-health-push",
+      // Paste the id that `npx wrangler@4 d1 create fit-and-health-push` prints.
+      "database_id": "REPLACE_WITH_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // Your site's address(es), comma-separated, e.g. "https://your-site.vercel.app".
+    "ALLOWED_ORIGINS": "REPLACE_WITH_YOUR_SITE_URL",
+    // The public key printed by `npm run keys` (the private one is a secret, see README).
+    "VAPID_PUBLIC_KEY": "REPLACE_WITH_PUBLIC_KEY",
+    // Who push services contact about problems: a mailto: or your site's https URL.
+    "VAPID_SUBJECT": "https://github.com/jervisopen/fit-and-health"
+  }
+}

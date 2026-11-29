@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import { CalendarClock, CalendarPlus, Hourglass, Settings2, Timer } from "lucide-react";
 import type { FastingLogDTO } from "../../../../../packages/shared/src/fasting.ts";
 import { Button, Card, ErrorNote, IconButton, Sheet, Spinner } from "../../components/ui.tsx";
@@ -23,6 +24,14 @@ export function FastingPage() {
 
   const s = status.data;
   const plan = s?.plan ?? null;
+
+  // "End fast" on a notification opens the end sheet.
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (params.get("do") !== "end" || !s) return;
+    setParams((p) => { p.delete("do"); return p; }, { replace: true });
+    if (s.state === "fasting") setSheet("end");
+  }, [params, s, setParams]);
 
   return (
     <div className="safe-top px-4 [--safe-top-pad:2rem]">

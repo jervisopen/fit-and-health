@@ -1,0 +1,13 @@
+{
+  "name": "@fit-and-health/push",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "Optional push sender for fit&health reminders (a Cloudflare Worker).",
+  "scripts": {
+    "keys": "node scripts/vapid-keys.ts",
+    "deploy": "npx wrangler@4 deploy",
+    "db:migrate": "npx wrangler@4 d1 migrations apply fit-and-health-push --remote"
+  }
+}
