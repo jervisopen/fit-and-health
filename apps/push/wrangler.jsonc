@@ -10,16 +10,16 @@
     {
       "binding": "DB",
       "database_name": "fit-and-health-push",
-      // Paste the id that `npx wrangler@4 d1 create fit-and-health-push` prints.
-      "database_id": "REPLACE_WITH_DATABASE_ID",
+      // The id that `npx wrangler@4 d1 create fit-and-health-push` printed.
+      "database_id": "a4a1f5a0-bd5b-4a59-8ccb-8495c8272684",
       "migrations_dir": "migrations"
     }
   ],
   "vars": {
     // Your site's address(es), comma-separated, e.g. "https://your-site.vercel.app".
-    "ALLOWED_ORIGINS": "REPLACE_WITH_YOUR_SITE_URL",
+    "ALLOWED_ORIGINS": "https://fit-and-health.vercel.app",
     // The public key printed by `npm run keys` (the private one is a secret, see README).
-    "VAPID_PUBLIC_KEY": "REPLACE_WITH_PUBLIC_KEY",
+    "VAPID_PUBLIC_KEY": "BGz0qh5x_tUGbly06MZu3NhnKSHhQiIKnZiw9ss8ktjaJ7GpZ7gJBmsiqa-hBzdEoTQxGYjGGTbgaOCsLIEKSJw",
     // Who push services contact about problems: a mailto: or your site's https URL.
     "VAPID_SUBJECT": "https://github.com/jervisopen/fit-and-health"
   }

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, type ComponentType } from "react";
-import { Route, Routes } from "react-router";
+import { Route, Routes, useLocation } from "react-router";
+import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
 import { AppShell } from "./components/AppShell.tsx";
 import { Spinner } from "./components/ui.tsx";
 import { DiaryPage } from "./features/diary/DiaryPage.tsx";
@@ -44,9 +45,12 @@ const fallback = <div className="flex min-h-[50dvh] items-center justify-center"
 
 export function App() {
   useWarmChunks();
+  // A fresh boundary per page, so leaving a broken screen clears the error.
+  const location = useLocation();
   return (
     <SetupGate>
       <NotificationBridge />
+      <ErrorBoundary key={location.pathname}>
       <Suspense fallback={fallback}>
         <Routes>
           <Route element={<AppShell />}>
@@ -70,6 +74,7 @@ export function App() {
           <Route path="*" element={<ComingSoon title="Not found" text="This page doesn't exist." />} />
         </Routes>
       </Suspense>
+      </ErrorBoundary>
     </SetupGate>
   );
 }
