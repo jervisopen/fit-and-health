@@ -36,7 +36,9 @@ const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.st
 
 export function loadNotify(): NotifyState {
   const s = read<Partial<NotifyState>>(PREFS_KEY);
-  return { enabled: !!s?.enabled, prefs: normalizePrefs(s?.prefs), since: s?.since ?? Date.now() };
+  // `since` is 0 until notifications are first turned on. (It must not be "now": this is read on
+  // every render, and a value that changes each millisecond makes React re-render forever.)
+  return { enabled: !!s?.enabled, prefs: normalizePrefs(s?.prefs), since: s?.since ?? 0 };
 }
 function saveNotify(s: NotifyState) {
   write(PREFS_KEY, s);
@@ -151,7 +153,7 @@ async function gather(prefs: NotifyPrefs, since: number): Promise<PlanInput> {
     weighedToday: trackers.weight.today !== null,
     medicines,
     dosesDoneToday: (doses?.doses ?? []).filter((d) => d.status !== "pending" && d.timeMin !== null).map((d) => `${d.medicineId}@${d.timeMin}`),
-    lastBackupAt: read<number>(BACKUP_KEY) ?? since,
+    lastBackupAt: read<number>(BACKUP_KEY) ?? (since || now),
   };
 }
 
