@@ -6,26 +6,11 @@
  * No diary, no account, no IP log.
  */
 import { b64urlEncode, isPushEndpoint, sendPush, vapidAuthorization, type PushSubscriptionKeys, type VapidKeys } from "./webpush.ts";
+import { HttpError, json, readJson, sha256Hex, str, type D1Database, type D1Statement, type Env } from "./http.ts";
+import { handleFoods } from "./foods.ts";
 
-// Minimal D1 types (the full ones come from @cloudflare/workers-types, not needed here).
-export interface D1Statement {
-  bind(...values: unknown[]): D1Statement;
-  first<T = Record<string, unknown>>(): Promise<T | null>;
-  all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
-  run(): Promise<unknown>;
-}
-export interface D1Database {
-  prepare(sql: string): D1Statement;
-  batch(statements: D1Statement[]): Promise<unknown>;
-}
-export type Env = {
-  DB: D1Database;
-  ALLOWED_ORIGINS: string;
-  VAPID_PUBLIC_KEY: string;
-  /** Secret: the private key as JWK JSON (from `npm run keys`). */
-  VAPID_PRIVATE_JWK: string;
-  VAPID_SUBJECT: string;
-};
+export type { D1Database, D1Statement, Env };
+
 type Ctx = { waitUntil(p: Promise<unknown>): void };
 
 const MAX_JOBS = 400;
@@ -41,15 +26,6 @@ export type Job = {
   actions?: { action: string; title: string }[]; urgent?: boolean;
 };
 
-class HttpError extends Error {
-  readonly status: number;
-  constructor(status: number, message: string) { super(message); this.status = status; }
-}
-
-const str = (v: unknown, max: number, name: string): string => {
-  if (typeof v !== "string" || v.length > max) throw new HttpError(400, `Invalid ${name}`);
-  return v;
-};
 
 export function validateJob(j: unknown, now: number): Job {
   if (!j || typeof j !== "object") throw new HttpError(400, "Invalid job");
@@ -81,10 +57,6 @@ function validateSubscription(s: unknown): PushSubscriptionKeys {
   return { endpoint, p256dh, auth };
 }
 
-async function sha256Hex(s: string): Promise<string> {
-  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
-  return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 const vapidOf = (env: Env): VapidKeys => ({ publicKey: env.VAPID_PUBLIC_KEY, privateJwk: env.VAPID_PRIVATE_JWK, subject: env.VAPID_SUBJECT });
 
@@ -101,14 +73,6 @@ function cors(req: Request, env: Env): Record<string, string> {
   };
 }
 
-const json = (data: unknown, status: number, headers: Record<string, string>) =>
-  new Response(data === null ? null : JSON.stringify(data), { status, headers: { ...headers, ...(data === null ? {} : { "Content-Type": "application/json" }) } });
-
-async function readJson(req: Request): Promise<Record<string, unknown>> {
-  const text = await req.text();
-  if (text.length > 256 * 1024) throw new HttpError(413, "Too large");
-  try { return JSON.parse(text || "{}") as Record<string, unknown>; } catch { throw new HttpError(400, "Invalid JSON"); }
-}
 
 async function authDevice(req: Request, env: Env, id: string, now: number) {
   const secret = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
@@ -127,6 +91,8 @@ async function handle(req: Request, env: Env, now: number, headers: Record<strin
   const url = new URL(req.url);
   const parts = url.pathname.split("/").filter(Boolean); // ["v1", "devices", id, action]
   if (req.method === "GET" && parts.length === 0) return json({ ok: true, publicKey: env.VAPID_PUBLIC_KEY }, 200, headers);
+  const foods = await handleFoods(req, env, now, parts, headers);
+  if (foods) return foods;
   if (parts[0] !== "v1" || parts[1] !== "devices") throw new HttpError(404, "Not found");
   const id = parts[2];
   const action = parts[3];

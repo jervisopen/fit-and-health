@@ -40,6 +40,7 @@ export const SOURCE_LABEL: Record<string, string> = {
   off: "Packaged",
   custom: "My food",
   usda: "USDA",
+  community: "Community",
 };
 
 /** "Everyday staple" for the bundled staples (cooked rice, dal, eggs…), else the dataset name. */

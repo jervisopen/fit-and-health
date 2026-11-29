@@ -1,17 +1,20 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2 } from "lucide-react";
+import { HeartHandshake, Plus, Trash2 } from "lucide-react";
 import { Card, ErrorNote, IconButton, Spinner, VegMark } from "../../components/ui.tsx";
 import { useToast } from "../../components/Toast.tsx";
 import { api } from "../../lib/api.ts";
 import { kcal } from "../../lib/format.ts";
 import { keys } from "../../lib/queries.ts";
+import { communityAvailable, ShareFoodSheet } from "./CommunityFood.tsx";
 
 export function MyFoodsPage() {
   const { data, isLoading, error } = useQuery({ queryKey: keys.custom, queryFn: api.customFoods });
   const qc = useQueryClient();
   const toast = useToast();
   const navigate = useNavigate();
+  const [sharing, setSharing] = useState<string | null>(null);
 
   const remove = async (id: string, name: string) => {
     if (!confirm(`Delete “${name}”? Entries you already logged keep their values.`)) return;
@@ -29,6 +32,15 @@ export function MyFoodsPage() {
         </Link>
       </div>
       <p className="mt-1 text-sm text-ink-3">Home recipes and packaged foods you've added yourself.</p>
+      {communityAvailable() && data && data.length > 0 && (
+        <div className="mt-4 flex gap-3 rounded-2xl bg-brand-soft p-4">
+          <HeartHandshake size={22} className="mt-0.5 shrink-0 text-brand" />
+          <p className="text-sm text-ink-2">
+            <b className="text-ink">Help others find their food.</b> Tap <HeartHandshake size={14} className="-mt-0.5 inline text-brand" /> to share one
+            of yours. After a quick check, it shows up in everyone's search.
+          </p>
+        </div>
+      )}
       <div className="mt-4">
         {isLoading && <Spinner />}
         {error && <ErrorNote error={error} />}
@@ -53,6 +65,9 @@ export function MyFoodsPage() {
                       </span>
                     </span>
                   </button>
+                  {communityAvailable() && (
+                    <IconButton label={`Share ${f.name} with everyone`} className="text-brand" onClick={() => setSharing(f.id)}><HeartHandshake size={19} /></IconButton>
+                  )}
                   <IconButton label={`Delete ${f.name}`} onClick={() => remove(f.id, f.name)}><Trash2 size={18} /></IconButton>
                 </li>
               ))}
@@ -60,6 +75,7 @@ export function MyFoodsPage() {
           </Card>
         )}
       </div>
+      <ShareFoodSheet foodId={sharing} onClose={() => setSharing(null)} />
     </div>
   );
 }
