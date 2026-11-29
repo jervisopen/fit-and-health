@@ -102,7 +102,8 @@ function ftsCandidates(db: Db, norm: string, syn: Record<string, string[]>): Can
     const startsWith = n.startsWith(first) ? 0.4 : 0;
     const exact = n === norm ? 0.5 : 0;
     // Whole-word hits beat prefix hits ("roti" → "Roti" over "Rotini").
-    const wholeWords = tokens.filter((t) => words.has(t)).length / tokens.length;
+    // A synonym counts too ("payesh" → "kheer": "Rice kheer" over "Cucumber (kheera)").
+    const wholeWords = tokens.filter((t) => words.has(t) || (syn[t] ?? []).some((a) => words.has(a))).length / tokens.length;
     const brevity = Math.min(n.length / 120, 0.25);
     return { foodId: r.foodId, name: r.name, isPrimary: r.isPrimary, text: 1 + startsWith + exact + 0.2 * wholeWords - brevity };
   });
