@@ -7,6 +7,8 @@ import { transaction } from "../../apps/server/src/db/types.ts";
 import { writeFoods, type FoodRecord } from "../../apps/server/src/foods/write.ts";
 import { seedRows, staplesSeed } from "./lib/seeds.ts";
 import { staplesRecords, usdaBulkRecords, type UsdaBulkFile } from "./sources/usda.ts";
+import { communityRecords } from "./sources/community.ts";
+import type { CommunityFile } from "../../packages/shared/src/community.ts";
 
 export { writeFoods };
 
@@ -67,6 +69,17 @@ export function replaceUsdaFoods(db: Db, file: UsdaBulkFile): number {
   });
   db.exec("INSERT INTO food_names_fts(food_names_fts) VALUES ('optimize')");
   db.exec("INSERT INTO food_names_tri(food_names_tri) VALUES ('optimize')");
+  return recs.length;
+}
+
+/** Replace the community foods with the latest approved list (diary logs keep their own copy). */
+export function replaceCommunityFoods(db: Db, file: CommunityFile): number {
+  const recs = communityRecords(file);
+  transaction(db, () => {
+    db.exec("DELETE FROM foods WHERE source = 'community'");
+    writeFoods(db, recs);
+    up(db, "community_version", file.version);
+  });
   return recs.length;
 }
 

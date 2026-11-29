@@ -10,6 +10,7 @@ import { isValidIso, relativeLabel, today } from "../../lib/dates.ts";
 import { keys } from "../../lib/queries.ts";
 import { FoodRow } from "./FoodRow.tsx";
 import { AddFoodSheet, type PendingFood } from "./AddFoodSheet.tsx";
+import { RequestFoodCard } from "./CommunityFood.tsx";
 
 function nowMinutes() {
   const d = new Date();
@@ -102,16 +103,13 @@ export function AddFoodPage() {
           <section aria-label="Search results">
             {search.isLoading && <Spinner />}
             {search.error && <div className="p-4"><ErrorNote error={search.error} /></div>}
-            {search.data && search.data.length === 0 && (
-              <div className="px-4 py-8 text-center text-ink-2">
-                <p>No match for “{deferred}”.</p>
-                <Link to={`/foods/new?name=${encodeURIComponent(deferred)}&return=${encodeURIComponent(`/add?meal=${meal}&date=${date}`)}`}
-                  className="mt-3 inline-flex items-center gap-1 font-semibold text-brand"><Plus size={18} /> Create “{deferred}”</Link>
-              </div>
-            )}
             <ul className={cx("divide-y divide-line", search.isPlaceholderData && "opacity-60")}>
               {search.data?.map((f) => <FoodRow key={f.id} food={f} onSelect={() => setPending({ id: f.id, source: "search" })} />)}
             </ul>
+            {search.data && !search.isPlaceholderData && (
+              <RequestFoodCard term={deferred} noResults={search.data.length === 0}
+                createHref={`/foods/new?name=${encodeURIComponent(deferred)}&return=${encodeURIComponent(`/add?meal=${meal}&date=${date}`)}`} />
+            )}
           </section>
         ) : (
           <section>
@@ -168,7 +166,7 @@ export function AddFoodPage() {
 
 function BarcodeLookup({ onFound }: { onFound: (foodId: string) => void }) {
   const [code, setCode] = useState("");
-  const [state, setState] = useState<{ busy: boolean; error?: string }>({ busy: false });
+  const [state, setState] = useState<{ busy: boolean; error?: string; missing?: boolean }>({ busy: false });
   const lookup = async () => {
     setState({ busy: true });
     try {
@@ -176,7 +174,7 @@ function BarcodeLookup({ onFound }: { onFound: (foodId: string) => void }) {
       setState({ busy: false });
       onFound(food.id);
     } catch (e) {
-      setState({ busy: false, error: e instanceof ApiError && e.status === 404 ? "No product with nutrition facts found for this barcode." : (e as Error).message });
+      setState({ busy: false, missing: e instanceof ApiError && e.status === 404, error: e instanceof ApiError && e.status === 404 ? "This product isn't in Open Food Facts yet." : (e as Error).message });
     }
   };
   return (
@@ -191,6 +189,20 @@ function BarcodeLookup({ onFound }: { onFound: (foodId: string) => void }) {
       </div>
       <p className="mt-1 text-xs text-ink-3">Looks in your database first, then Open Food Facts. Camera scanning comes with Snap.</p>
       {state.error && <p role="alert" className="mt-1 text-sm text-over">{state.error}</p>}
+      {state.missing && <OpenFoodFactsHint code={code.trim()} />}
     </form>
+  );
+}
+
+/** Packaged food not found: adding it to Open Food Facts (free, open) makes it work for everyone. */
+export function OpenFoodFactsHint({ code }: { code: string }) {
+  return (
+    <p className="mt-2 text-sm text-ink-2">
+      Add it to{" "}
+      <a href={`https://world.openfoodfacts.org/cgi/product.pl?type=add&code=${encodeURIComponent(code)}`} target="_blank" rel="noreferrer"
+        className="font-semibold text-brand underline">Open Food Facts</a>{" "}
+      (free, with a photo of the label) and it shows up here, and in every other app that uses it. Or{" "}
+      <Link to="/foods/new" className="font-semibold text-brand underline">add it just for you</Link>.
+    </p>
   );
 }

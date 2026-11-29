@@ -8,7 +8,8 @@ import sqlite3InitModule from "@sqlite.org/sqlite-wasm";
 import { applyMigrations } from "../../../server/src/db/types.ts";
 import { createApp } from "../../../server/src/app.ts";
 import { setSeedLoader, type SeedFile } from "../../../../data/ingest/lib/seeds.ts";
-import { ensureStaples, replaceDatasetFoods, replaceUsdaFoods, usdaFoodsFrom } from "../../../../data/ingest/build-core.ts";
+import { ensureStaples, replaceCommunityFoods, replaceDatasetFoods, replaceUsdaFoods, usdaFoodsFrom } from "../../../../data/ingest/build-core.ts";
+import type { CommunityFile } from "../../../../packages/shared/src/community.ts";
 import { USDA_BULK_PATH, USDA_LICENCE, type UsdaBulkFile } from "../../../../data/ingest/sources/usda.ts";
 import { IFCT_URL, ifctRecords } from "../../../../data/ingest/sources/ifct.ts";
 import { INDB_URL, indbRecords } from "../../../../data/ingest/sources/indb.ts";
@@ -183,6 +184,31 @@ async function addUsdaIfMissing() {
   }
 }
 setTimeout(() => void addUsdaIfMissing(), 5_000);
+
+/**
+ * Foods shared by users and approved by the maintainer, from the optional push sender. Checked at
+ * most every 6 hours; an unchanged list is a tiny response.
+ */
+const SERVICES_URL = (import.meta.env.VITE_PUSH_URL as string | undefined)?.replace(/\/$/, "") ?? "";
+async function syncCommunityFoods() {
+  if (!SERVICES_URL) return;
+  try {
+    const h = await ready;
+    const meta = (k: string) => (h.db.prepare("SELECT value FROM meta WHERE key = ?").get(k) as { value: string } | undefined)?.value;
+    if (!meta("food_db_version")) return;
+    if (Date.now() - Number(meta("community_checked_at") ?? 0) < 6 * 3_600_000) return;
+    const have = meta("community_version") ?? "";
+    const res = await fetch(`${SERVICES_URL}/v1/foods/community${have ? `?since=${encodeURIComponent(have)}` : ""}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const body = (await res.json()) as CommunityFile & { unchanged?: boolean };
+    h.db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('community_checked_at', ?)").run(String(Date.now()));
+    if (body.unchanged || body.version === have) return;
+    console.info(`Community foods: ${replaceCommunityFoods(h.db, body)}`);
+  } catch (e) {
+    console.warn("Community foods check failed; will retry later", e);
+  }
+}
+setTimeout(() => void syncCommunityFoods(), 9_000);
 
 /** One snapshot a day while the app is open (checked soon after start and every 30 minutes). */
 const DAY_GAP = 20 * 3_600_000;

@@ -168,6 +168,10 @@ small push sender you host on Cloudflare's free plan (`apps/push`, setup in
 [apps/push/README.md](apps/push/README.md)). It never receives the diary. Without it, the page
 says notifications aren't available on the site. Android first; iPhone isn't tested yet.
 
+## Missing a food?
+
+Search shows **Request it** when a food is missing: the most-requested foods get added first. People can also share foods they've made (**My foods → ♡**). Shared foods are checked by the maintainer before anyone else sees them, then appear in everyone's search as "Community". Packaged foods that aren't found by barcode link to Open Food Facts, so adding them there helps every app. This uses the same optional push sender as notifications (`apps/push`).
+
 ## Development
 
 ```sh

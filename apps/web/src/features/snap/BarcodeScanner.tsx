@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Sheet } from "../../components/ui.tsx";
 import { api, ApiError } from "../../lib/api.ts";
+import { OpenFoodFactsHint } from "../food/AddFoodPage.tsx";
 
 type Detector = { detect(source: CanvasImageSource): Promise<{ rawValue: string }[]> };
 type DetectorCtor = new (opts: { formats: string[] }) => Detector;
@@ -14,6 +15,7 @@ export function barcodeScanSupported(): boolean {
 export function BarcodeScanner({ onFound, onClose }: { onFound: (foodId: string) => void; onClose: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [message, setMessage] = useState("Point the camera at the barcode");
+  const [missing, setMissing] = useState<string | null>(null);
 
   useEffect(() => {
     let stream: MediaStream | null = null;
@@ -35,7 +37,9 @@ export function BarcodeScanner({ onFound, onClose }: { onFound: (foodId: string)
             onFound(food.id);
             return;
           } catch (e) {
-            setMessage(e instanceof ApiError && e.status === 404 ? `${code}: no nutrition facts found. Try another product or search by name.` : (e as Error).message);
+            const notFound = e instanceof ApiError && e.status === 404;
+            setMessage(notFound ? `${code} isn't in Open Food Facts yet.` : (e as Error).message);
+            if (notFound) setMissing(code);
             window.setTimeout(() => { looking = false; }, 2500);
           }
         }
@@ -67,6 +71,7 @@ export function BarcodeScanner({ onFound, onClose }: { onFound: (foodId: string)
         <div className="pointer-events-none absolute inset-x-8 top-1/2 h-24 -translate-y-1/2 rounded-lg border-2 border-white/80" aria-hidden="true" />
       </div>
       <p role="status" className="mt-3 text-center text-sm text-ink-2">{message}</p>
+      {missing && <OpenFoodFactsHint code={missing} />}
     </Sheet>
   );
 }

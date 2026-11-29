@@ -53,7 +53,7 @@ export function SettingsPage() {
           {health.data?.foodDbVersion && ` · built ${new Date(health.data.foodDbVersion).toLocaleDateString()}`}
         </p>
         <p className="mt-2 text-xs leading-relaxed text-ink-3">
-          Indian recipes: INDB (Anuvaad, 2024). Ingredients: IFCT 2017 (ICMR-NIN). Everyday staples and more foods: USDA FoodData Central (public domain). Packaged foods: Open Food Facts (ODbL).
+          Indian recipes: INDB (Anuvaad, 2024). Ingredients: IFCT 2017 (ICMR-NIN). Everyday staples and more foods: USDA FoodData Central (public domain). Packaged foods: Open Food Facts (ODbL). Community foods: shared by fit&amp;health users (public domain).
           Values are estimates; dishes vary by recipe.
         </p>
       </Card>
