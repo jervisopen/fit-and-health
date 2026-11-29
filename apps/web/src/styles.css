@@ -242,6 +242,25 @@ a, button, [role="button"], input, select, textarea, label { touch-action: manip
   .input:focus { border-color: var(--brand); outline: none; }
 }
 
+/* ── Onboarding motion ─────────────────────────────────────────────────────────────────────── */
+@keyframes ob-in-next { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+@keyframes ob-in-back { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+@keyframes ob-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes ob-pop { 0% { opacity: 0; transform: scale(0.6); } 60% { opacity: 1; transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes ob-drift { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(22px, -26px) scale(1.1); } }
+@keyframes ob-tick { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+@keyframes ob-shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+.ob-step-next { animation: ob-in-next 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.ob-step-back { animation: ob-in-back 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.ob-rise { animation: ob-rise 560ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+.ob-pop { animation: ob-pop 640ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+.ob-blob { animation: ob-drift 11s ease-in-out infinite; animation-delay: var(--d, 0ms); }
+.ob-tick { stroke-dasharray: 24; animation: ob-tick 280ms ease-out both; }
+.ob-shimmer { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface) 70%, transparent), transparent) 0 0 / 200% 100%; animation: ob-shimmer 1.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .ob-step-next, .ob-step-back, .ob-rise, .ob-pop, .ob-blob, .ob-tick, .ob-shimmer { animation: none; }
+}
+
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 .animate-sheet { animation: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }

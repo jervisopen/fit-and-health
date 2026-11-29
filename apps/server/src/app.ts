@@ -71,6 +71,8 @@ const schemas = {
     heightCm: z.number().min(100).max(250), weightKg: z.number().min(25).max(350),
     activity: z.enum(["sedentary", "light", "moderate", "active", "very_active"]),
     goal: z.enum(["lose", "maintain", "gain"]),
+    targetWeightKg: z.number().min(25).max(350).optional(),
+    paceKgPerWeek: z.number().min(0.1).max(1.5).optional(),
   }),
   fastingPlan: z.object({
     presetKey: z.string().min(1).max(20),
