@@ -22,12 +22,25 @@ export function writeGenericUnits(db: Db) {
   }
 }
 
-export function writeSynonyms(db: Db) {
+function synonymMap(): Record<string, string[]> {
   const map: Record<string, string[]> = {};
   for (const r of seedRows("synonyms")) {
     (map[r.term!.toLowerCase()] ??= []).push(...r.expands_to!.toLowerCase().split(/\s+/).filter(Boolean));
   }
-  db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('search_synonyms', ?)").run(JSON.stringify(map));
+  return map;
+}
+
+export function writeSynonyms(db: Db) {
+  db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('search_synonyms', ?)").run(JSON.stringify(synonymMap()));
+}
+
+/** Search names added to the app (e.g. Bengali names) reach existing diaries too. Cheap; run at start. */
+export function ensureSynonyms(db: Db): boolean {
+  const want = JSON.stringify(synonymMap());
+  const row = db.prepare("SELECT value FROM meta WHERE key = 'search_synonyms'").get() as { value: string } | undefined;
+  if (row?.value === want) return false;
+  db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('search_synonyms', ?)").run(want);
+  return true;
 }
 
 export type DatasetRecords = { indb: FoodRecord[]; ifct: FoodRecord[]; off: FoodRecord[]; usda?: FoodRecord[] };
@@ -46,6 +59,7 @@ export function writeStaples(db: Db) {
 
 /** Add the staples if this database doesn't have the current set yet (cheap; run at every start). */
 export function ensureStaples(db: Db): boolean {
+  ensureSynonyms(db);
   const row = db.prepare("SELECT value FROM meta WHERE key = 'staples_version'").get() as { value: string } | undefined;
   const want = `${staplesSeed().version}:${staplesSeed().foods.length}`;
   if (row?.value === want) return false;
