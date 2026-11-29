@@ -29,15 +29,20 @@ export function PlanSetup({ plan, onSaved }: { plan: FastingPlanDTO | null; onSa
           {FASTING_PRESETS.map((p) => (
             <button key={p.key} type="button" role="radio" aria-checked={d.presetKey === p.key}
               onClick={() => setD({ ...d, presetKey: p.key, fastingHours: p.fastingHours, startsAtMin: plan?.presetKey === p.key ? d.startsAtMin : p.startsAtMin })}
-              className={cx("rounded-xl border p-2.5 text-left", d.presetKey === p.key ? "border-fast bg-fast-soft" : "border-line")}>
+              className={cx("rounded-2xl border-2 p-2.5 text-left transition-colors", d.presetKey === p.key ? "border-fast bg-fast-soft" : "border-line")}>
               <span className={cx("block text-lg font-bold", d.presetKey === p.key && "text-fast")}>{p.name}</span>
               <span className="block text-[11px] leading-tight text-ink-3">{p.level}</span>
+              {/* The day split: fasting hours vs eating hours. */}
+              <span aria-hidden="true" className="mt-2 flex h-1.5 gap-0.5 overflow-hidden rounded-full">
+                <span className="rounded-full bg-fast" style={{ flex: p.fastingHours }} />
+                <span className="rounded-full bg-food" style={{ flex: 24 - p.fastingHours }} />
+              </span>
             </button>
           ))}
         </div>
         <button type="button" role="radio" aria-checked={d.presetKey === "custom"}
           onClick={() => setD({ ...d, presetKey: "custom" })}
-          className={cx("mt-2 w-full rounded-xl border px-3 py-2.5 text-left text-sm", d.presetKey === "custom" ? "border-fast bg-fast-soft font-semibold text-fast" : "border-line text-ink-2")}>
+          className={cx("mt-2 w-full rounded-2xl border-2 px-3 py-2.5 text-left text-sm", d.presetKey === "custom" ? "border-fast bg-fast-soft font-semibold text-fast" : "border-line text-ink-2")}>
           Custom length
         </button>
         {d.presetKey === "custom" ? (
@@ -57,7 +62,7 @@ export function PlanSetup({ plan, onSaved }: { plan: FastingPlanDTO | null; onSa
           {([["schedule", "Daily schedule", "Auto-tracks the same window every day"], ["manual", "Start & stop", "A timer you start and end yourself"]] as const).map(([m, t, sub]) => (
             <button key={m} type="button" role="radio" aria-checked={d.mode === m}
               onClick={() => setD({ ...d, mode: m, fastingHours: m === "schedule" ? Math.min(d.fastingHours, 23) : d.fastingHours })}
-              className={cx("rounded-xl border p-3 text-left", d.mode === m ? "border-fast bg-fast-soft" : "border-line")}>
+              className={cx("rounded-2xl border-2 p-3 text-left transition-colors", d.mode === m ? "border-fast bg-fast-soft" : "border-line")}>
               <span className={cx("block font-semibold", d.mode === m && "text-fast")}>{t}</span>
               <span className="block text-xs text-ink-3">{sub}</span>
             </button>

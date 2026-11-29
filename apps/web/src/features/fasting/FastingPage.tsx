@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CalendarPlus, Settings2 } from "lucide-react";
+import { CalendarClock, CalendarPlus, Hourglass, Settings2, Timer } from "lucide-react";
 import type { FastingLogDTO } from "../../../../../packages/shared/src/fasting.ts";
 import { Button, Card, ErrorNote, IconButton, Sheet, Spinner } from "../../components/ui.tsx";
 import { useToast } from "../../components/Toast.tsx";
@@ -10,7 +10,7 @@ import { useFastingHistory, useFastingMutation, useFastingStatus, useNow } from 
 import { PlanSetup } from "./PlanSetup.tsx";
 import { TimerCard } from "./TimerCard.tsx";
 import { EditFastSheet, EndFastSheet, StartFastSheet } from "./FastSheets.tsx";
-import { HistoryList, StagesCard, StatsCard, WeekChart } from "./Insights.tsx";
+import { CurrentStageCard, HistoryList, StagesCard, StatsCard, WeekChart } from "./Insights.tsx";
 
 export function FastingPage() {
   const status = useFastingStatus();
@@ -31,12 +31,17 @@ export function FastingPage() {
         {plan && <IconButton label="Fasting plan settings" className="bg-surface shadow-card" onClick={() => setSheet("plan")}><Settings2 size={22} /></IconButton>}
       </div>
       {plan && (
-        <p className="text-sm text-ink-3">
-          {plan.presetKey === "custom" ? `${plan.fastingHours}:${24 - plan.fastingHours}` : plan.presetKey} ·{" "}
-          {plan.mode === "schedule" && plan.startsAtMin !== null
-            ? `fasting from ${minutesToTime(plan.startsAtMin)} daily`
-            : "start & stop manually"}
-        </p>
+        <button type="button" onClick={() => setSheet("plan")}
+          className="mt-1 inline-flex items-center gap-2 rounded-full bg-surface py-1 pl-1 pr-3 text-sm shadow-card">
+          <span className="rounded-full bg-fast px-2.5 py-0.5 text-xs font-bold text-fast-ink">
+            {plan.presetKey === "custom" ? `${plan.fastingHours}:${24 - plan.fastingHours}` : plan.presetKey}
+          </span>
+          <span className="flex items-center gap-1.5 text-ink-2">
+            {plan.mode === "schedule" && plan.startsAtMin !== null
+              ? <><CalendarClock size={15} /> Daily from {minutesToTime(plan.startsAtMin)}</>
+              : <><Timer size={15} /> Start &amp; stop yourself</>}
+          </span>
+        </button>
       )}
 
       <div className="mt-4 space-y-3">
@@ -45,8 +50,9 @@ export function FastingPage() {
 
         {s && !plan && s.state !== "fasting" && (
           <Card className="p-4">
-            <h2 className="text-lg font-semibold">Choose a fasting plan</h2>
-            <p className="mb-4 text-sm text-ink-3">Alternate a daily fasting window with an eating window. Start gentle; you can change it any time.</p>
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-fast-soft text-fast"><Hourglass size={24} /></span>
+            <h2 className="mt-3 text-lg font-bold">Choose a fasting plan</h2>
+            <p className="mb-5 text-sm text-ink-2">Alternate a daily fasting window with an eating window. Start gentle; you can change it any time.</p>
             <PlanSetup plan={null} onSaved={() => toast("Plan saved. We'll track your fasts automatically.")} />
           </Card>
         )}
@@ -54,6 +60,7 @@ export function FastingPage() {
         {s && (plan || s.state === "fasting") && (
           <>
             <TimerCard status={s} now={now} onStart={() => setSheet("start")} onEnd={() => setSheet("end")} />
+            {s.state === "fasting" && s.fast && <CurrentStageCard elapsedMs={now - s.fast.startedAt} />}
             {historyQ.data && <StatsCard logs={historyQ.data} plan={plan} />}
             {historyQ.data && <WeekChart logs={historyQ.data} plan={plan} />}
             <StagesCard elapsedMs={s.state === "fasting" && s.fast ? now - s.fast.startedAt : null} />
