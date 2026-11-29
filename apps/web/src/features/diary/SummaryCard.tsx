@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
+import { closestMealType } from "../../../../../packages/shared/src/meals.ts";
 import type { DiaryDayDTO } from "../../../../../packages/shared/src/api.ts";
 import { Card, MacroBar, Ring } from "../../components/ui.tsx";
 import { kcal } from "../../lib/format.ts";
@@ -37,11 +38,24 @@ export function SummaryCard({ day, exerciseKcal = 0 }: { day: DiaryDayDTO; exerc
         <MacroBar label="Fat" value={day.totals.fat_g ?? 0} goal={day.goals.fat_g} color="var(--fat)" />
         <MacroBar label="Fibre" value={day.totals.fibre_g ?? 0} goal={day.goals.fibre_g} color="var(--fibre)" />
       </div>
-      <Link to={`/nutrients?date=${day.date}`} className="mt-3 -mb-1 flex items-center justify-end gap-0.5 text-sm font-medium text-brand">
-        All nutrients <ChevronRight size={16} />
-      </Link>
+      <div className="mt-4 -mb-1 flex items-center justify-between gap-3">
+        <Link to={`/nutrients?date=${day.date}`} className="flex items-center gap-0.5 text-sm font-medium text-brand">
+          All nutrients <ChevronRight size={16} />
+        </Link>
+        {/* Add food right here, to the meal closest to now, without scrolling down to the meals. */}
+        <Link to={`/add?meal=${addMeal(day)}&date=${day.date}`}
+          className="flex h-10 items-center gap-1.5 rounded-full bg-brand pl-3 pr-4 text-sm font-semibold text-brand-ink shadow-card transition-transform active:scale-95">
+          <Plus size={18} strokeWidth={2.5} /> Add food
+        </Link>
+      </div>
     </Card>
   );
+}
+
+function addMeal(day: DiaryDayDTO) {
+  const d = new Date();
+  const slots = day.meals.filter((m) => m.enabled);
+  return closestMealType(d.getHours() * 60 + d.getMinutes(), slots.length ? slots : day.meals);
 }
 
 function useNarrow() {
